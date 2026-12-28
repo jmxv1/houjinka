@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>法人化シミュレーター</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="個人事業主・一人親方が売上や経費、家族構成、健康保険を入力すると、法人化した場合と個人事業主のままの場合の手取りを比べ、年いくら得か損かの目安を出す計算ツール。役員報酬のスライダー、税金と社会保険料の内訳表（各行をタップすると計算式が開く）、利益ごとの損得グラフと、条件を変えたときの分かれ目の表、お金以外のチェックリストがある。マイクロ法人（個人事業＋小さな会社で社会保険に入る）との比較つき。法人成りシミュレーション、法人化の損益分岐。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Noto+Sans+JP:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fcfbf9,#14171c);--ink:light-dark(#2b2f36,#e8e6e2);--mut:light-dark(#6f747c,#a2a6ad);--line:light-dark(#e8e4de,#2c3038);--pan:light-dark(#f4f1ec,#1c2027);--head:light-dark(#5d7a96,#2f4257);--red:light-dark(#d98a7c,#c9877b);--blue:light-dark(#6f8fb0,#7f9dbd);--amber:light-dark(#e6c384,#cfae72);--green:light-dark(#86ad99,#7ea592);--ok:light-dark(#3f7d63,#8fcab0);--ng:light-dark(#b45f52,#eba597)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Figtree,"Noto Sans JP","Hiragino Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.15;margin:0}
+h1{font-size:clamp(30px,6vw,46px)}
+h2{font-size:22px;margin-bottom:12px}
+p{margin:0 0 10px}
+small,.mut{color:var(--mut)}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header.band{background:var(--head);color:#fff;padding-bottom:28px}
+header p{max-width:62ch;margin-top:12px;font-size:16px}
+header .note{opacity:.85;font-size:14px}
+.wrap{max-width:1240px;margin:0 auto}
+main .wrap{display:grid;gap:32px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main .wrap{grid-template-columns:minmax(0,380px) minmax(0,1fr);align-items:start}#form{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;padding-right:6px}}
+fieldset{border:0;border-left:6px solid var(--c,var(--blue));margin:0 0 22px;padding:2px 0 2px 16px}
+legend{font-weight:800;font-size:18px;padding:0;margin-bottom:8px}
+label{display:block;font-weight:600;font-size:15px;margin:12px 0 4px}
+label small{font-weight:400;display:block;font-size:13px}
+.in{display:flex;align-items:center;gap:8px}
+.in span{color:var(--mut);font-size:15px;flex:none}
+input[type=text],select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input[type=text]{text-align:right;font-variant-numeric:tabular-nums}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:8px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+[hidden]{display:none!important}
+section{margin-bottom:36px}
+#hero{background:var(--pan);border-radius:14px;padding:clamp(18px,3vw,28px)}
+#verdict{font-size:clamp(28px,5.5vw,44px);font-weight:800;line-height:1.1;margin:4px 0 8px}
+#verdict b{font-variant-numeric:tabular-nums}
+.pos{color:var(--ok)}.neg{color:var(--ng)}
+.hn{font-size:14px;margin:6px 0 0}.hn li{margin-bottom:4px}.hn:empty{display:none}
+.warn{border:2px solid var(--ng);border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0 0}
+#mv{margin-top:14px}
+.bars{margin-top:18px;display:grid;gap:14px}
+.bar .t{display:flex;justify-content:space-between;gap:8px;font-weight:600;flex-wrap:wrap}
+.bar .t b{font-variant-numeric:tabular-nums}
+.track{display:flex;height:30px;border-radius:6px;overflow:hidden;background:var(--line);margin-top:4px}
+.track i{display:block;height:100%}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin-top:10px}
+.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--k);margin-right:6px;vertical-align:-1px}
+#salary{margin-top:22px;padding-top:18px;border-top:2px solid var(--line)}
+#salary .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+#sv{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;accent-color:var(--red)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:14px;color:var(--mut);font-weight:600;white-space:nowrap;line-height:1.3}
+tr.sum td{font-weight:800;border-top:2px solid var(--ink);border-bottom:0}
+tr.sub td{color:var(--mut);font-size:14px}
+td small{display:block;font-size:13px}
+.tbar{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-bottom:6px}
+.tbar p{margin:0;font-size:15px}
+.lk{border:0;background:none;padding:6px 0;min-height:40px;text-align:left;font:inherit;font-weight:inherit;color:inherit;border-radius:4px;display:flex;gap:6px;align-items:baseline}
+.lk::before{content:"";flex:none;width:0;height:0;border-style:solid;border-width:5px 0 5px 7px;border-color:transparent transparent transparent var(--mut);transform:translateY(-1px)}
+.lk[aria-expanded=true]::before{transform:rotate(90deg)}
+.lk:hover{color:var(--head)}
+.nu,.na{display:block;width:100%;padding:6px 0;min-height:40px;line-height:1.6}
+.nu{border:0;background:none;text-align:right;font:inherit;line-height:1.6;font-weight:inherit;color:inherit;white-space:nowrap;border-radius:6px;text-decoration:underline dotted var(--mut) 1px;text-underline-offset:5px}
+.nu[aria-expanded=true]{background:var(--line);box-shadow:0 0 0 3px var(--line)}
+tr.why td{text-align:left;background:var(--pan);font-size:14px;line-height:1.6;padding:10px 12px 12px;font-weight:400;color:var(--ink)}
+.wg{display:grid;gap:10px 20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.wg b{display:block;font-size:14px;color:var(--mut)}
+.wg ol{margin:2px 0 0;padding-left:1.3em}
+.wg li{margin-bottom:4px;overflow-wrap:anywhere}
+.wg p{margin:2px 0 0}
+#chart{width:100%;height:340px;display:block;touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none}
+.gt{margin-top:10px}.gt i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}.gt td{white-space:nowrap}.gh button{font-size:14px;padding:4px 10px}.gh button[hidden]{display:block;visibility:hidden}
+.gh{display:flex;justify-content:space-between;align-items:center;gap:4px 12px;flex-wrap:wrap;min-height:44px;margin-top:8px}
+.cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.card{background:var(--pan);border-radius:12px;padding:16px 18px}
+.card h3{font-size:17px;margin-bottom:6px}
+.card .big{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2;margin:4px 0 6px}
+.two{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+ul{margin:0;padding-left:1.2em}
+li{margin-bottom:8px}
+.good h3{color:var(--ok)}.toil h3{color:var(--ng)}
+details{background:var(--pan);border-radius:12px;padding:14px 18px}
+summary{font-weight:800;cursor:pointer;min-height:32px}
+details li{font-size:15px}
+footer.band{border-top:6px solid var(--red);font-size:14px;color:var(--mut)}
+@media(max-width:600px){table{font-size:14px}}
+@media(prefers-reduced-motion:no-preference){.track i{transition:width .25s}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>法人化シミュレーター</h1>
+<p>一人親方・個人事業主向け。数字を入れると、会社（法人）にした場合と、個人事業主のままの場合を比べて「年いくら得か・損か」の目安が出ます。本業は個人のまま小さな会社をつくる「マイクロ法人」とも比べられます。</p>
+<p class="note">入力した数字はこのページの中だけで計算し、どこにも送らず保存もしません。最初に入っている数字は例です。</p>
+</div></header>
+
+<main class="band"><div class="wrap">
+<form id="form" autocomplete="off">
+<fieldset style="--c:var(--blue)">
+<legend>仕事のお金（1年分）</legend>
+<label for="rev">売上<small>消費税を除いた金額。去年の確定申告の数字でOK</small></label>
+<div class="in"><input id="rev" type="text" inputmode="decimal" value="1200"><span>万円</span></div>
+<label for="exp">経費<small>材料費・車・道具など。家族に払っている給与は含めない</small></label>
+<div class="in"><input id="exp" type="text" inputmode="decimal" value="350"><span>万円</span></div>
+<label for="blue">申告のしかた</label>
+<select id="blue">
+<option value="65">青色申告（65万円控除・e-Taxか電子帳簿）</option>
+<option value="55">青色申告（55万円控除・紙で提出）</option>
+<option value="10">青色申告（10万円控除・簡単な帳簿）</option>
+<option value="0">白色申告</option>
+</select>
+</fieldset>
+
+<fieldset style="--c:var(--red)">
+<legend>あなたと家族</legend>
+<label for="age">あなたの年齢</label>
+<select id="age">
+<option value="a">20〜39歳</option>
+<option value="b" selected>40〜59歳</option>
+<option value="c">60〜64歳</option>
+<option value="d">65歳以上</option>
+</select>
+<label for="pref">住んでいる都道府県<small>会社の健康保険（協会けんぽ）の料率に使います</small></label>
+<select id="pref"></select>
+<label for="sp">配偶者</label>
+<select id="sp">
+<option value="none">いない</option>
+<option value="home" selected>いる（仕事の給与は払っていない）</option>
+<option value="staff">いる（専従者給与を払っている）</option>
+</select>
+<div id="staffBox" hidden>
+<label for="fam">配偶者に払っている給与（年）<small>法人化後も同じ額を会社から払う前提で比べます</small></label>
+<div class="in"><input id="fam" type="text" inputmode="decimal" value="120"><span>万円</span></div>
+</div>
+<label for="dep">16歳以上の扶養家族<small>高校生以上の子・親など</small></label>
+<div class="in"><input id="dep" type="text" inputmode="numeric" value="0"><span>人</span></div>
+<label for="kid">16歳未満の子</label>
+<div class="in"><input id="kid" type="text" inputmode="numeric" value="2"><span>人</span></div>
+<div id="preBox"><label for="pre">そのうち小学校に入る前の子<small>市区町村の国保が少し安くなります</small></label>
+<div class="in"><input id="pre" type="text" inputmode="numeric" value="0"><span>人</span></div></div>
+</fieldset>
+
+<fieldset style="--c:var(--green)">
+<legend>健康保険</legend>
+<label for="hi">今の健康保険</label>
+<select id="hi">
+<option value="kokuho">市区町村の国民健康保険</option>
+<option value="kenkoku" selected>建設国保など（組合の国保）</option>
+</select>
+<div id="kokBox">
+<label for="kokA">今の国保料（年・家族全員分）<small>わかれば入力。通知書の年額を入れると、計算がかなり正確になります。空欄なら全国の中ほどの料率で概算</small></label>
+<div class="in"><input id="kokA" type="text" inputmode="decimal" value="" placeholder="空欄なら概算"><span>万円</span></div>
+</div>
+<div id="kenBox">
+<label for="kenm">家族全員分の保険料（月）<small>組合からの通知や引き落とし額</small></label>
+<div class="in"><input id="kenm" type="text" inputmode="decimal" value="3.5"><span>万円</span></div>
+</div>
+<label for="after">法人化した後の健康保険</label>
+<select id="after">
+<option value="kyokai">協会けんぽに入る</option>
+<option value="kenkoku" selected>建設国保に残る（年金だけ厚生年金）</option>
+</select>
+</fieldset>
+
+<fieldset style="--c:var(--amber)">
+<legend>法人化の条件</legend>
+<label for="need">生活に必要な手取り（月）<small>家族の生活費。役員報酬のおすすめ額をこれ以上にします</small></label>
+<div class="in"><input id="need" type="text" inputmode="decimal" value="40"><span>万円</span></div>
+<label for="tax">法人化で増える税理士費用（年）<small>決算・申告を頼む費用。自分でやるなら 0</small></label>
+<div class="in"><input id="tax" type="text" inputmode="decimal" value="25"><span>万円</span></div>
+<label for="kind">会社の種類</label>
+<select id="kind">
+<option value="llc">合同会社（設立費 約10万円）</option>
+<option value="kk">株式会社（設立費 約25万円）</option>
+</select>
+<label for="inv">インボイス（適格請求書発行事業者）の登録</label>
+<select id="inv">
+<option value="yes">登録している</option>
+<option value="no">登録していない</option>
+<option value="unk" selected>わからない</option>
+</select>
+</fieldset>
+
+<fieldset style="--c:var(--head)">
+<legend>マイクロ法人（3つ目の比較）</legend>
+<p class="mut" style="font-size:14px;margin:0">本業は個人事業のまま続け、別の事業をする小さな会社をつくって、少しの役員報酬で会社の社会保険に入るやり方です。</p>
+<label for="mSal">小さな会社からの役員報酬（月）<small>月6.3万円未満なら社会保険料は一番下の等級で同じ額。空欄なら月6万円</small></label>
+<div class="in"><input id="mSal" type="text" inputmode="decimal" value="6"><span>万円</span></div>
+<label for="mAcc">小さな会社の申告などの費用（年）<small>税理士に頼むなら10〜20万円、自分でやるなら数万円</small></label>
+<div class="in"><input id="mAcc" type="text" inputmode="decimal" value="10"><span>万円</span></div>
+</fieldset>
+</form>
+
+<div id="out">
+<section id="hero" aria-live="polite">
+<p class="mut" id="vlead">今の数字で比べると</p>
+<p id="verdict"></p>
+<p id="vsub"></p>
+<ul id="hn" class="hn"></ul>
+<div class="bars">
+<div class="bar"><div class="t"><span>個人事業主のまま</span><b id="bI"></b></div><div class="track"><i id="tI" style="background:var(--blue)"></i></div></div>
+<div class="bar"><div class="t"><span>法人化</span><b id="bC"></b></div><div class="track"><i id="tC1" style="background:var(--red)"></i><i id="tC2" style="background:var(--amber)"></i></div></div>
+<div class="bar"><div class="t"><span>マイクロ法人（個人事業＋小さな会社）</span><b id="bM"></b></div><div class="track"><i id="tM" style="background:var(--green)"></i></div></div>
+</div>
+<div class="key"><span style="--k:var(--blue)">個人の手取り</span><span style="--k:var(--red)">法人化後の家族の手取り</span><span style="--k:var(--amber)">会社に残るお金（税引後）</span><span style="--k:var(--green)">マイクロ法人の家族の手取り</span></div>
+<div id="mv"></div>
+<div id="salary">
+<div class="row"><label for="sal" style="margin:0">あなたの役員報酬（月）</label><span id="sv"></span></div>
+<input id="sal" type="range" min="0" max="100" step="1" value="0" aria-describedby="sNote">
+<div class="row"><small id="sNote"></small><button type="button" id="reset">おすすめに戻す</button></div>
+</div>
+</section>
+
+<section>
+<h2>内訳（1年分・万円）</h2>
+<div class="tbar"><p class="mut">数字をタップすると、その数字の出し方が開きます。項目の名前をタップすると、3つ並べて見られます。<small style="display:block;font-size:13px">金額は0.1万円単位で表示しているので、式の足し引きが0.1ずれることがあります。</small></p><button type="button" id="allw">計算のしかたをすべて開く</button></div>
+<div class="scroll"><table>
+<thead><tr><th>項目</th><th>個人の<br>まま</th><th>法人化</th><th>マイクロ<br>法人</th></tr></thead>
+<tbody id="tb"></tbody>
+</table></div>
+<p class="mut" style="margin-top:8px;font-size:14px">家族の分は、配偶者・子の健康保険と年金、配偶者の給与にかかる税金をまとめています。</p>
+</section>
+
+<section>
+<h2 id="gTitle">利益がいくらなら法人が得か</h2>
+<p style="font-size:15px">青い線が「個人のまま」です。ほかの線が青い線より<b>上なら得、下なら損</b>。右へ行くほど利益が多い場合です。</p>
+<svg id="chart" role="img" tabindex="0" aria-label="利益ごとに、法人化とマイクロ法人が個人のままより年いくら得か損かを示すグラフ。左右の矢印キーで利益を選べます"></svg>
+<p class="mut" style="font-size:14px;margin:6px 0 0">グラフをタップするか横になぞると、その利益のときの金額が下に出ます。</p>
+<div class="gh"><b id="gCap" aria-live="polite"></b><button type="button" id="gBack" hidden>今の利益に戻す</button></div>
+<table class="gt" style="margin-top:0"><thead><tr><th>選び方</th><th>1年で残るお金</th><th>個人との差</th></tr></thead><tbody id="gRows"></tbody></table>
+<p class="mut" style="font-size:14px;margin-top:8px">「1年で残るお金」は家族の手取りで、法人化は会社に残るお金（税引後）も足しています。利益のほかは今の入力のままで、法人化の役員報酬は利益ごとのおすすめ額で計算しています。</p>
+<p class="mut" id="gM" style="font-size:15px;margin-top:6px"></p>
+<h3 style="font-size:17px;margin:18px 0 6px">条件が変わると、分かれ目はこれだけ動く</h3>
+<table><thead><tr><th>変える条件</th><th>法人が得になる利益</th></tr></thead><tbody id="sens"></tbody></table>
+<p class="mut" style="font-size:14px;margin-top:8px">1つだけ変えて、ほかは今の入力のままで計算しています。会社に残るお金を将来受け取るときの税金は入れていないので、会社に多く残すほど実際の分かれ目は上がります。</p>
+</section>
+
+<section>
+<h2>毎年の損得とは別に見ておくお金</h2>
+<div class="cards">
+<div class="card"><h3>消費税（法人化直後だけ）</h3><div class="big" id="ctBig"></div><p id="ctTxt"></p></div>
+<div class="card"><h3>会社をつくる費用</h3><div class="big" id="estBig"></div><p id="estTxt"></p></div>
+<div class="card"><h3>将来の年金（参考）</h3><div class="big" id="penBig"></div><p id="penTxt"></p></div>
+</div>
+</section>
+
+<section>
+<h2>お金以外のチェックリスト</h2>
+<div class="two">
+<div class="good"><h3>法人化で良くなること</h3><ul id="good"></ul></div>
+<div class="toil"><h3>法人化で増える手間・注意</h3><ul id="toil"></ul></div>
+<div class="toil"><h3>マイクロ法人の注意</h3><ul id="mic"></ul></div>
+</div>
+</section>
+
+<section>
+<details>
+<summary>計算の前提と注意</summary>
+<ul id="notes"></ul>
+</details>
+<details style="margin-top:12px">
+<summary>これから変わる制度</summary>
+<ul id="fut"></ul>
+</details>
+<details style="margin-top:12px">
+<summary>計算に入れていない節税</summary>
+<ul id="save"></ul>
+</details>
+<details style="margin-top:12px">
+<summary>おもな出典</summary>
+<ul id="src"></ul>
+</details>
+</section>
+</div>
+</div></main>
+
+<footer class="band"><div class="wrap">
+<p>この計算は判断のための目安で、税務の助言ではありません。住んでいる市区町村や加入する保険、経費の中身で実際の金額は変わります。法人化を決める前に、税理士に相談してください。</p>
+<p id="ver"></p>
+</div></footer>
+
+<script>
+{
+// CALC-START
+const RULE = {
+  label: '2026年（令和8年）分の所得税・2026年度の社会保険料率',
+  pens: 17920 * 12,            // 国民年金 1人あたり年額
+  kaigoK: 0.0162,              // 協会けんぽ 介護保険料率（40〜64歳）
+  kodomoK: 0.0023,             // 子ども・子育て支援金率
+  kosei: 0.183,                // 厚生年金
+  kyoshutsu: 0.0036,           // 子ども・子育て拠出金（会社のみ）
+  fam130: 1300000,             // 家族がこの給与以上なら会社の社保に入る前提
+  setup: { llc: 100000, kk: 250000 },
+  jigyoR: 0.05,                // 個人事業税の税率
+  jigyoKojo: 2900000,          // 個人事業税の事業主控除
+  kkMinI: 740000,              // 給与所得控除の最低額（所得税・令和8・9年分の特例込み）
+  kkMinJ: 740000,              // 給与所得控除の最低額（住民税・令和9・10年度分の特例込み）
+  depI: 380000,                // 扶養控除（所得税）
+  depJ: 330000,                // 扶養控除（住民税）
+  nenkinR: 5.481 / 1000,       // 厚生年金の増え方（標準報酬の年額に掛ける）
+  kintou: 70000,               // 法人住民税 均等割の標準額（資本金等1千万以下・従業員50人以下）
+  kinJ: 5000,                  // 住民税の均等割＋森林環境税の標準額
+  exitR: 0.15                  // 会社に残るお金を将来受け取るときの税金（仮の率・参考表示だけ）
+};
+// 均等割に都道府県の上乗せがあり、公式の額を確認できた県だけ（j：個人の住民税、c：法人住民税）
+const PREF_X = { '兵庫県': { j: 5800, c: 72000 } };
+// 国保の概算：所得割 r・均等割 per（1人）・平等割 hh（1世帯）・上限 cap。who：all 全員 / kaigo 40〜64歳 / adult 18歳以上
+const KOK = [
+  { name: '医療分', r: .075, per: 32000, hh: 21000, cap: 670000, who: 'all' },
+  { name: '支援分', r: .025, per: 11500, hh: 7000, cap: 260000, who: 'all' },
+  { name: '介護分', r: .022, per: 12500, hh: 6000, cap: 170000, who: 'kaigo' },
+  { name: '子ども分', r: .0035, per: 1200, hh: 700, cap: 30000, who: 'adult' },
+];
+const PREFS = '北海道 10.28,青森県 9.85,岩手県 9.51,宮城県 10.10,秋田県 10.01,山形県 9.75,福島県 9.50,茨城県 9.52,栃木県 9.82,群馬県 9.68,埼玉県 9.67,千葉県 9.73,東京都 9.85,神奈川県 9.92,新潟県 9.21,富山県 9.59,石川県 9.70,福井県 9.71,山梨県 9.55,長野県 9.63,岐阜県 9.80,静岡県 9.61,愛知県 9.93,三重県 9.77,滋賀県 9.88,京都府 9.89,大阪府 10.13,兵庫県 10.12,奈良県 9.91,和歌山県 10.06,鳥取県 9.86,島根県 9.94,岡山県 10.05,広島県 9.78,山口県 10.15,徳島県 10.24,香川県 10.02,愛媛県 9.98,高知県 10.05,福岡県 10.11,佐賀県 10.55,長崎県 10.06,熊本県 10.08,大分県 10.08,宮崎県 9.77,鹿児島県 10.13,沖縄県 9.44'
+  .split(',').map(s => { const [n, r] = s.split(' '); return { n, r: +r / 100 }; });
+
+// 標準報酬月額（健康保険）。厚生年金は 8.8万〜65万の範囲
+const KG = [58,68,78,88,98,104,110,118,126,134,142,150,160,170,180,190,200,220,240,260,280,300,320,340,360,380,410,440,470,500,530,560,590,620,650,680,710,750,790,830,880,930,980,1030,1090,1150,1210,1270,1330,1390].map(x => x * 1000);
+const PG = KG.filter(x => x >= 88000 && x <= 650000);
+const grade = (m, L) => { let g = L[0]; for (let i = 1; i < L.length; i++) if (m >= (L[i - 1] + L[i]) / 2) g = L[i]; return g; };
+
+// 給与所得控除（min は最低額。所得税 RULE.kkMinI・住民税 RULE.kkMinJ）
+function kkoj(s, min) {
+  const v = s <= 1800000 ? s * 0.4 - 100000 : s <= 3600000 ? s * 0.3 + 80000 : s <= 6600000 ? s * 0.2 + 440000 : s <= 8500000 ? s * 0.1 + 1100000 : 1950000;
+  return Math.min(s, Math.max(min, v));
+}
+const kisoI = g => g <= 4890000 ? 1040000 : g <= 6550000 ? 670000 : g <= 23500000 ? 620000 : g <= 24000000 ? 480000 : g <= 24500000 ? 320000 : g <= 25000000 ? 160000 : 0;
+const kisoJ = g => g <= 24000000 ? 430000 : g <= 24500000 ? 290000 : g <= 25000000 ? 150000 : 0;
+function itaxD(t) {
+  t = Math.floor(Math.max(0, t) / 1000) * 1000;
+  const B = [[1950000,.05,0],[3300000,.1,97500],[6950000,.2,427500],[9000000,.23,636000],[18000000,.33,1536000],[40000000,.4,2796000],[Infinity,.45,4796000]];
+  const [, r, d] = B.find(b => t <= b[0]);
+  return { t, r, d, tax: Math.floor((t * r - d) * 1.021) };
+}
+// 配偶者控除・配偶者特別控除 [所得税, 住民税]
+function spDed(own, spg) {
+  if (own > 10000000) return [0, 0];
+  const f = own <= 9000000 ? 1 : own <= 9500000 ? 2 / 3 : 1 / 3;
+  let a;
+  if (spg <= 620000) a = [380000, 330000];
+  else {
+    const T = [[950000,38,33],[1000000,36,33],[1050000,31,31],[1100000,26,26],[1150000,21,21],[1200000,16,16],[1250000,11,11],[1300000,6,6],[1330000,3,3]];
+    const r = T.find(x => spg <= x[0]);
+    a = r ? [r[1] * 10000, r[2] * 10000] : [0, 0];
+  }
+  return [Math.round(a[0] * f / 10000) * 10000, Math.round(a[1] * f / 10000) * 10000];
+}
+// 1人分の所得税（復興税込み）と住民税
+function ptax({ biz = 0, sal = 0, sha = 0, sp = null, dep = 0, kinJ = RULE.kinJ }) {
+  const kkI = sal ? kkoj(sal, RULE.kkMinI) : 0, kkJ = sal ? kkoj(sal, RULE.kkMinJ) : 0;
+  const gI = biz + sal - kkI, gJ = biz + sal - kkJ;
+  const sd = sp === null ? [0, 0] : spDed(gI, sp);
+  const kI = kisoI(gI), kJ = kisoJ(gJ);
+  const x = itaxD(gI - kI - sha - sd[0] - dep * RULE.depI);
+  const tJ = Math.floor(Math.max(0, gJ - kJ - sha - sd[1] - dep * RULE.depJ) / 1000) * 1000;
+  const kin = gJ > 450000 ? kinJ : 0;
+  // 調整控除：所得税との控除の差（基礎・配偶者・扶養 各5万円）をもとにした減額
+  const dif = 50000 + (sp !== null && sp <= 620000 && gI <= 10000000 ? (gI <= 9000000 ? 50000 : gI <= 9500000 ? 40000 : 20000) : 0) + dep * 50000;
+  const adj = gJ > 25000000 ? 0 : tJ <= 2000000 ? Math.min(dif, tJ) * 0.05 : Math.max(2500, (dif - (tJ - 2000000)) * 0.05);
+  const jt = Math.floor(Math.max(0, tJ * 0.1 - adj)) + kin;
+  return { adj, it: x.tax, jt, gI, gJ, kkI, kkJ, kI, kJ, sha, sd, dep, x, tJ, kin, sal, biz };
+}
+const salIncJ = s => s ? s - kkoj(s, RULE.kkMinJ) : 0;
+const salIncI = s => s ? s - kkoj(s, RULE.kkMinI) : 0;
+// 市区町村の国保。scale は実際の保険料に合わせる倍率（概算のままなら 1）。低所得の軽減は入れていない
+function kokuho(incs, { n, pre = 0, nAdult, kaigo }, scale = 1, rates = KOK) {
+  const base = incs.reduce((a, g) => a + Math.max(0, g - 430000), 0);
+  const parts = rates.filter(k => k.who !== 'kaigo' || kaigo).map(k => {
+    const all = k.who === 'all', cnt = all ? n : nAdult, half = all ? pre : 0; // 未就学児は均等割が半額
+    const raw = (base * k.r + k.per * (cnt - half * 0.5) + k.hh) * scale;
+    return { ...k, cnt, half, v: Math.min(k.cap, raw), capped: raw > k.cap };
+  });
+  return { base, parts, scale, total: parts.reduce((a, p) => a + p.v, 0) };
+}
+// 会社員としての社会保険（本人負担・会社負担）
+function shaho(annual, v, health) {
+  const m = annual / 12;
+  const hg = grade(m, KG), pg = grade(m, PG);
+  const hr = health ? v.prate + (v.kaigo ? RULE.kaigoK : 0) + RULE.kodomoK : 0;
+  const h = Math.round(hg * hr / 2) * 12, p = Math.round(pg * RULE.kosei / 2) * 12, k = Math.round(pg * RULE.kyoshutsu) * 12;
+  return { emp: h + p, co: h + p + k, h, p, k, pg, hg, hr };
+}
+// 法人の税金（中小法人・標準税率）。事業税と特別法人事業税は翌年の経費になるので、毎年同じ利益が続くとして解く
+function ctax(T, kintou) {
+  if (T <= 0) return { T, total: kintou, kintou, jig: 0, tok: 0, t2: 0, hj: 0, chiho: 0, jumin: 0 };
+  const jigOf = t => 0.035 * Math.min(t, 4e6) + 0.053 * Math.min(Math.max(t - 4e6, 0), 4e6) + 0.07 * Math.max(t - 8e6, 0);
+  let t2 = T;
+  for (let i = 0; i < 20; i++) t2 = T - jigOf(t2) * 1.37;
+  const jig = jigOf(t2);
+  const hj = t2 <= 8e6 ? t2 * 0.15 : 1.2e6 + (t2 - 8e6) * 0.232;
+  const total = hj + hj * 0.103 + hj * 0.07 + jig * 1.37 + kintou;
+  return { T, total: Math.round(total), kintou, jig, tok: jig * 0.37, t2, hj, chiho: hj * 0.103, jumin: hj * 0.07 };
+}
+
+// 入力 v（円）: rev, exp, blue, age(a-d), prate, sp(none/home/staff), fam, dep, kid, hi, kenm, after, tax, need, mS(マイクロ法人の役員報酬・年), mAcc(その申告費用)
+// 家族の人数や年齢の区分など、入力から決まる値を足す
+function prep(v) {
+  v.kaigo = v.age === 'b' || v.age === 'c';
+  v.u60 = v.age === 'a' || v.age === 'b';
+  v.famSal = v.sp === 'staff' ? v.fam : 0;
+  v.hasSp = v.sp !== 'none';
+  v.nAdult = 1 + (v.hasSp ? 1 : 0);
+  v.n = v.nAdult + v.dep + v.kid;
+  v.pre = Math.min(v.pre || 0, v.kid);
+  v.kokS = v.kokS || 1;                                    // 国保を実額に合わせる倍率
+  const x = PREF_X[v.pname] || {};
+  v.kinJ = x.j || RULE.kinJ;
+  v.kintou = x.c || RULE.kintou;
+  return v;
+}
+
+// 個人事業の利益（家族の給与を引いた後）→ 個人事業税（翌年の経費になるので、毎年同じ利益が続くとして解く）・青色申告特別控除・事業所得
+function bizInc(biz, blue) {
+  const jigyo = Math.max(0, biz - RULE.jigyoKojo) * RULE.jigyoR / (1 + RULE.jigyoR);
+  const blueA = Math.min(blue, Math.max(0, biz - jigyo));
+  return { biz, jigyo, blueA, g: Math.max(0, biz - jigyo - blueA) };
+}
+// 今の国保料が target 円になる倍率（上限があるので、総額を見ながら探す）
+function kokFit(v, target) {
+  const incs = [bizInc(v.rev - v.exp - v.famSal, v.blue).g, salIncJ(v.famSal)];
+  let a = 0, b = 5;
+  for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (kokuho(incs, v, m).total < target) a = m; else b = m; }
+  return b;
+}
+// 配偶者の給与にかかる税金
+const famTax = (v, sha = 0) => v.famSal ? ptax({ sal: v.famSal, sha, kinJ: v.kinJ }) : { it: 0, jt: 0 };
+
+// 個人事業主のまま
+function indiv(v) {
+  const P = v.rev - v.exp;
+  const { biz, jigyo, blueA, g } = bizInc(P - v.famSal, v.blue);
+  const spInc = salIncJ(v.famSal);
+  const kok = v.hi === 'kenkoku' ? null : kokuho([g, spInc], v, v.kokS);
+  const health = kok ? kok.total : v.kenm * 12;
+  const pOwn = v.u60 ? RULE.pens : 0, pSp = v.hasSp && v.u60 ? RULE.pens : 0;
+  const o = ptax({ biz: g, sha: health + pOwn + pSp, sp: v.sp === 'home' ? 0 : null, dep: v.dep, kinJ: v.kinJ });
+  const s = famTax(v);
+  const net = P - o.it - o.jt - s.it - s.jt - jigyo - health - pOwn - pSp;
+  return { profit: P, it: o.it, jt: o.jt, jigyo, health, pOwn, famTax: s.it + s.jt, famSha: pSp, net, retained: 0, total: net,
+    biz, blueA, g, kok, o, s, pSp, famSal: v.famSal };
+}
+
+// 法人化（S：役員報酬の年額）
+function corp(v, S) {
+  const P = v.rev - v.exp;
+  const kyo = v.after === 'kyokai';
+  const own = S > 0 ? shaho(S, v, kyo) : null;          // 役員報酬0なら社保に入らない
+  const spIn = v.famSal >= RULE.fam130;                   // 家族が会社の社保に入るか
+  const spS = spIn ? shaho(v.famSal, v, kyo) : null;
+  // 個人で払う健康保険・国民年金
+  let health = 0, pOwn = 0, pSp = 0, kok = null;
+  if (!kyo) health = v.kenm * 12;                          // 建設国保に残る：家族分も含めた組合の保険料
+  else if (!own) { kok = kokuho([0, spIn ? 0 : salIncJ(v.famSal)], { ...v, n: v.n - (spIn ? 1 : 0), nAdult: v.nAdult - (spIn ? 1 : 0) }, v.kokS); health = kok.total; }
+  if (!own) { pOwn = v.u60 ? RULE.pens : 0; if (v.hasSp && !spIn && v.u60) pSp = RULE.pens; }
+  const empOwn = own ? own.emp : 0, empSp = spS ? spS.emp : 0;
+  const co = (own ? own.co : 0) + (spS ? spS.co : 0);
+  const T = P - S - v.famSal - co - v.tax;
+  const c = ctax(T, v.kintou);
+  const spg = v.sp === 'home' ? 0 : v.sp === 'staff' ? salIncI(v.famSal) : null;
+  const o = ptax({ sal: S, sha: empOwn + health + pOwn + pSp, sp: spg, dep: v.dep, kinJ: v.kinJ });
+  const s = famTax(v, empSp);
+  const net = S + v.famSal - o.it - o.jt - s.it - s.jt - empOwn - empSp - health - pOwn - pSp;
+  const retained = T - c.total;
+  return { profit: P, S, it: o.it, jt: o.jt, jigyo: 0, health: health + (own ? own.h : 0), pOwn: pOwn + (own ? own.p : 0),
+    famTax: s.it + s.jt, famSha: empSp + pSp, co, ctax: c.total, tax: v.tax, net, retained, total: net + retained, pg: own ? own.pg : 0,
+    own, spS, spIn, kyo, kok, hSelf: health, pSp, T, c, o, s, famSal: v.famSal };
+}
+
+// マイクロ法人：本業は個人事業のまま。別の事業をする小さな会社から少しの役員報酬をもらい、協会けんぽ・厚生年金に入る。
+// 会社の売上は役員報酬と会社の費用をちょうどまかなう額とし、比べやすいようにその分を個人の利益から移す（家族全体のお金の総額は同じ）
+function micro(v) {
+  const P = v.rev - v.exp;
+  const own = shaho(v.mS, v, true);
+  const Rm = v.mS + own.co + v.mAcc;
+  const T = Rm - v.mS - own.co - v.mAcc;
+  const c = ctax(T, v.kintou);
+  const { biz, jigyo, blueA, g } = bizInc(P - v.famSal - Rm, v.blue);
+  const spOut = v.hasSp && v.famSal >= RULE.fam130;       // 配偶者が扶養に入れない
+  const kok = spOut ? kokuho([salIncJ(v.famSal)], { n: 1, nAdult: 1, kaigo: v.kaigo }, v.kokS) : null;
+  const hSp = kok ? kok.total : 0;
+  const pSp = spOut && v.u60 ? RULE.pens : 0;
+  const o = ptax({ biz: g, sal: v.mS, sha: own.emp + hSp + pSp, sp: v.sp === 'home' ? 0 : null, dep: v.dep, kinJ: v.kinJ });
+  const s = famTax(v);
+  const net = P - Rm + v.mS - jigyo - o.it - o.jt - s.it - s.jt - own.emp - hSp - pSp;
+  const retained = T - c.total;
+  return { profit: P, S: v.mS, Rm, it: o.it, jt: o.jt, jigyo, health: own.h + hSp, pOwn: own.p, famTax: s.it + s.jt, famSha: pSp,
+    co: own.co, ctax: c.total, tax: v.mAcc, net, retained, total: net + retained,
+    own, kok, hSp, pSp, spOut, biz, blueA, g, o, s, famSal: v.famSal, T, c };
+}
+
+// 役員報酬のおすすめ：会社が赤字にならない範囲で、生活に必要な手取りを満たしつつ「手取り＋会社に残るお金」が最大。満たせなければ手取り最大
+const STEP = 5000; // 役員報酬（月額）のきざみ
+function best(v, step = STEP) {
+  const max = Math.max(0, Math.floor((v.rev - v.exp - v.famSal) / 12 / step) * step);
+  let ok = null, any = null;
+  for (let m = 0; m <= max; m += step) {
+    const r = corp(v, m * 12);
+    if (m > 0 && r.retained < -v.kintou) break;        // 会社が赤字になる額は選ばない
+    if (r.net >= v.need * 12 && (!ok || r.total > ok.total)) ok = r;
+    if (!any || r.net > any.net) any = r;
+  }
+  return { r: ok || any, met: !!ok, max };
+}
+// CALC-END
+
+// ===== 共通の部品 =====
+const $ = id => document.getElementById(id);
+const man = x => { const n = parseFloat(String(x).replace(/[,，\s]/g, '').replace(/[０-９．]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))); return isFinite(n) && n > 0 ? n * 10000 : 0; };
+const cnt = x => Math.max(0, Math.floor(man(x) / 10000));
+const f1 = y => (y / 10000).toFixed(1);
+const f0 = y => Math.round(y / 10000).toLocaleString('ja-JP');
+const Y = x => `${f1(x)}万円`;                       // 12.3万円
+const Y0 = x => `${f0(x)}万円`;                      // 12万円
+const yen = x => `${Math.round(x).toLocaleString('ja-JP')}円`; // 5,800円
+const man0 = x => `${x / 10000}万円`;                  // 290万円（端数なしの制度の額）
+const Pc = r => `${+(r * 100).toFixed(3)}%`;         // 1.62%
+const COLS = ['個人のまま', '法人化', 'マイクロ法人']; // 内訳の列の順番
+const lis = L => L.filter(Boolean).map(t => `<li>${t}</li>`).join('');
+// 損得の表示（＋12万円 得 / −3万円 損）
+const gain = (d, plus) => `<b class="${plus ? 'pos' : 'neg'}">${plus ? '＋' : '−'}${Y0(Math.abs(d))}</b>${plus ? ' 得' : ' 損'}`;
+
+// ===== 入力 =====
+function read() {
+  const val = id => $(id).value, yen = id => man(val(id));
+  const pref = PREFS[+val('pref')];
+  const v = prep({
+    rev: yen('rev'), exp: yen('exp'), blue: +val('blue') * 10000,
+    age: val('age'), prate: pref.r, pname: pref.n,
+    sp: val('sp'), fam: yen('fam'), dep: cnt(val('dep')), kid: cnt(val('kid')), pre: cnt(val('pre')),
+    hi: val('hi'), kenm: yen('kenm'), after: val('after'),
+    need: yen('need'), tax: yen('tax'), kind: val('kind'), inv: val('inv'),
+    mS: (yen('mSal') || 60000) * 12, mAcc: yen('mAcc')
+  });
+  const act = yen('kokA');
+  if (v.hi === 'kokuho' && act) v.kokS = kokFit(v, act);
+  return v;
+}
+// 選んだ内容に合わせて、使わない入力欄を隠す
+function sync() {
+  $('staffBox').hidden = $('sp').value !== 'staff';
+  const ken = $('hi').value === 'kenkoku';
+  $('kenBox').hidden = !ken;
+  $('kokBox').hidden = ken;
+  $('preBox').hidden = ken || !cnt($('kid').value);
+  const o = $('after').querySelector('[value=kenkoku]');
+  o.disabled = !ken;
+  if (!ken && $('after').value === 'kenkoku') $('after').value = 'kyokai';
+}
+// ===== 画面の状態 =====
+let manual = null; // 手で動かした役員報酬（年額）
+const openW = new Set(); // 計算のしかたを3列ぶん開いている行
+let openC = null; // 数字のタップで開いている1つだけのマス { k: 行のキー, i: 列 }
+
+// ===== 内訳の「計算のしかた」 =====
+// 所得控除の式（所得税と住民税で控除額だけ違う）
+const dedL = (kiso, sha, sp, dep, ded) => `所得控除 = 基礎控除 ${Y(kiso)} ＋ 社会保険料 ${Y(sha)}${sp ? ` ＋ 配偶者控除 ${Y(sp)}` : ''}${dep ? ` ＋ 扶養控除 ${Y(dep)}` : ''} = ${Y(ded)}`;
+function itL(o, head) {
+  const ded = o.kI + o.sha + o.sd[0] + o.dep * RULE.depI;
+  return [head,
+    dedL(o.kI, o.sha, o.sd[0], o.dep * RULE.depI, ded),
+    `課税所得 = ${Y(o.gI)} − ${Y(ded)} = ${Y(o.x.t)}（千円未満は切り捨て）`,
+    o.x.t > 0 ? `所得税 = ${Y(o.x.t)} × ${Pc(o.x.r)} − ${Y(o.x.d)}（税率の段階による控除額）= ${Y(o.x.t * o.x.r - o.x.d)}。復興特別所得税 2.1% を足して ${Y(o.it)}` : '課税所得が0なので所得税は0円'];
+}
+function jtL(o, head) {
+  const ded = o.kJ + o.sha + o.sd[1] + o.dep * RULE.depJ;
+  return [head,
+    `${dedL(o.kJ, o.sha, o.sd[1], o.dep * RULE.depJ, ded)}（住民税は所得税より控除が小さい）`,
+    `課税所得 ${Y(o.tJ)} × 10% = ${Y(o.tJ * 0.1)}。調整控除 ${yen(o.adj)}を引き、均等割など ${yen(o.kin)}を足して ${Y(o.jt)}`];
+}
+function kokL(k, v) {
+  return [`もとになる額 = 家族それぞれの所得 − 43万円 の合計 = ${Y(k.base)}`,
+    ...k.parts.map(p => `${p.name}：${Y(k.base)} × ${Pc(p.r)} ＋ ${yen(p.per)} × ${p.cnt}人${p.half ? `（小学校前の${p.half}人は半額）` : ''} ＋ 1世帯 ${yen(p.hh)}${k.scale !== 1 ? `、これに × ${k.scale.toFixed(2)}` : ''} = ${Y(p.v)}${p.capped ? `（上限 ${Y(p.cap)} で頭打ち）` : ''}`),
+    k.scale !== 1 ? `合計 ${Y(k.total)}。入力した今の国保料に合うように、概算に ${k.scale.toFixed(2)} を掛けています` : `合計 ${Y(k.total)}。全国の中ほどの料率で概算（市区町村で年10万円以上違うことがある）`];
+}
+function bizHead(I) {
+  const t = [`利益 ${Y(I.profit)}`];
+  if (I.famSal) t.push(`家族の給与 ${Y(I.famSal)}`);
+  if (I.Rm) t.push(`会社に移す売上 ${Y(I.Rm)}`);
+  if (I.jigyo) t.push(`個人事業税 ${Y(I.jigyo)}`);
+  if (I.blueA) t.push(`青色申告特別控除 ${Y(I.blueA)}`);
+  return `事業所得 = ${t.join(' − ')} = ${Y(I.g)}`;
+}
+const salHead = (o, kk, g) => `給与所得 = 役員報酬 ${Y(o.sal)} − 給与所得控除 ${Y(kk)} = ${Y(g)}`;
+const shaNote = '社会保険料は、あなたが払う健康保険・年金（家族の国民年金を含む）';
+const shaNoteM = '社会保険料は、あなたが払う健康保険・厚生年金（配偶者が扶養に入れない場合はその国保・国民年金も）';
+const mSalLine = (M, kk) => `給与所得 = 小さな会社の役員報酬 ${Y(M.S)} − 給与所得控除 ${Y(kk)} = ${Y(M.S - kk)}`;
+// 行のキー → 説明の行。a・b・c は COLS の順、both は3列共通
+const NO_KOJIN = ['個人事業主にはありません'];
+const NO_JIGYO = [`事業主控除 ${man0(RULE.jigyoKojo)}以下なのでかかりません`];
+const jigyoL = (R, move) => R.biz > RULE.jigyoKojo
+  ? `（利益 ${Y(R.profit)}${R.famSal ? ` − 家族の給与 ${Y(R.famSal)}` : ''}${move ? ` − 会社に移す売上 ${Y(R.Rm)}` : ''} − 事業主控除 ${man0(RULE.jigyoKojo)}）× ${Pc(RULE.jigyoR)} ÷ ${1 + RULE.jigyoR} = ${Y(R.jigyo)}（事業税は翌年の経費になるので、その分を割り戻しています）` : null;
+const WHY = {
+  profit: ({ v, I }) => ({ both: [`売上 ${Y(v.rev)} − 経費 ${Y(v.exp)} = ${Y(I.profit)}`, '家族に払う給与はここでは引かず、下の行で扱っています'] }),
+  move: ({ M }) => ({ both: [
+    `マイクロ法人だけの行。会社の売上 = 役員報酬 ${Y(M.S)} ＋ 会社が払う社会保険 ${Y(M.co)} ＋ 申告などの費用 ${Y(M.tax)} = ${Y(M.Rm)}`,
+    '小さな会社は本業と別の、実態のある事業でこの額を売り上げる前提です',
+    '3つを同じ条件で比べるため、この分は個人の利益から会社に移したものとして計算しています（家族全体で動かすお金の総額は同じ）',
+    '会社の所得はちょうど0円になるので、法人の税金は均等割だけ'] }),
+  sal: ({ C, M }) => ({ b: [`月 ${Y(C.S / 12)} × 12か月 = ${Y(C.S)}`,
+    manual === null ? 'おすすめ額：会社が税引き前で赤字にならない範囲で、生活に必要な手取り以上を確保しつつ「手取り＋会社に残るお金」が一番多くなる額。必要な手取りに届かないときは、手取りが一番多くなる額（月0.5万円きざみで全部試した結果）' : 'スライダーで手で動かした額',
+    '役員報酬は会社の経費になり、あなたの給与所得になります'],
+    c: [`入力した 月 ${Y(M.S / 12)} × 12か月 = ${Y(M.S)}`, M.own.hg === KG[0] ? '月6.3万円未満なので、健康保険は一番下の等級' : '月6.3万円以上なので、健康保険の等級が一番下より上がっています', '個人事業の所得と合わせて、所得税・住民税がかかります'] }),
+  it: ({ I, C, M }) => ({ a: [...itL(I.o, bizHead(I)), shaNote], b: C.S ? [...itL(C.o, salHead(C.o, C.o.kkI, C.o.gI)), `給与所得控除は令和8・9年分の特例で最低${man0(RULE.kkMinI)}`] : ['役員報酬が0円なので所得税は0円'],
+    c: [bizHead(M), ...itL(M.o, `${mSalLine(M, M.o.kkI)}。合計の所得 ${Y(M.o.gI)}`), shaNoteM] }),
+  jt: ({ I, C, M }) => ({ a: jtL(I.o, `所得 ${Y(I.o.gJ)}（所得税と同じ）`), b: C.S ? jtL(C.o, `${salHead(C.o, C.o.kkJ, C.o.gJ)}`) : ['役員報酬が0円なので住民税は0円'],
+    c: jtL(M.o, `事業所得 ${Y(M.g)} ＋ ${mSalLine(M, M.o.kkJ)}。合計の所得 ${Y(M.o.gJ)}`) }),
+  jigyo: ({ I, M }) => ({
+    a: jigyoL(I) ? [jigyoL(I), '青色申告特別控除は個人事業税では引けません'] : NO_JIGYO,
+    b: ['個人事業税はかかりません（会社の事業税は「法人の税金」に入っています）'],
+    c: jigyoL(M, true) ? [jigyoL(M, true), '本業は個人事業のままなので、個人事業税は今と同じようにかかります'] : NO_JIGYO }),
+  health: ({ v, I, C, M }) => {
+    const a = I.kok ? kokL(I.kok, v) : [`建設国保など：入力した月 ${Y(v.kenm)} × 12か月 = ${Y(I.health)}（家族分を含む）`];
+    let b;
+    if (!C.kyo) b = [`建設国保に残る：入力した月 ${Y(v.kenm)} × 12か月 = ${Y(C.hSelf)}（家族分を含む・あなたが払う）`, '組合によっては法人の役員になると保険料が変わるので、組合に確認を'];
+    else if (!C.own) b = ['役員報酬が0円なので会社の健康保険に入らず、国保になります', ...kokL(C.kok, v)];
+    else b = [`標準報酬月額 ${Y(C.own.hg)}（役員報酬 月${Y(C.S / 12)} を等級表に当てはめた額）`,
+      `× 料率 ${Pc(C.own.hr)}（${v.pname} ${Pc(v.prate)}${v.kaigo ? ` ＋ 介護 ${Pc(RULE.kaigoK)}` : ''} ＋ 子ども・子育て支援金 ${Pc(RULE.kodomoK)}）÷ 2（会社と半分ずつ）× 12か月 = ${Y(C.own.h)}`,
+      v.hasSp || v.kid || v.dep ? (C.spIn ? '配偶者は会社の社会保険に入るので「家族の税金・年金」の行へ。ほかの家族は扶養に入るので0円' : '家族は扶養に入るので保険料0円') : ''];
+    const c = [`小さな会社で協会けんぽに入る：標準報酬月額 ${Y(M.own.hg)}${M.own.hg === KG[0] ? '（一番下の等級）' : ''}`,
+      `× 料率 ${Pc(M.own.hr)} ÷ 2（会社と半分ずつ）× 12か月 = ${Y(M.own.h)}`,
+      v.hi === 'kenkoku' ? '建設国保はやめて協会けんぽに入る前提' : '個人事業でいくら稼いでも、国保は払わなくてよくなります'];
+    if (M.spOut) c.push(`配偶者は給与が年130万円以上で扶養に入れないので、市区町村の国保（1人分）に入る前提`, ...kokL(M.kok, v), `あなたの分 ${Y(M.own.h)} ＋ 配偶者の国保 ${Y(M.hSp)} = ${Y(M.health)}`);
+    else if (v.hasSp || v.kid || v.dep) c.push('家族は扶養に入るので保険料0円');
+    return { a, b, c };
+  },
+  pen: ({ v, C, M }) => ({
+    a: v.u60 ? [`国民年金 月${man0(RULE.pens / 12)} × 12か月 = ${Y(RULE.pens)}`] : ['60歳以上なので国民年金の保険料はなし'],
+    b: C.own ? [`標準報酬月額 ${Y(C.own.pg)}${C.own.pg === 650000 ? '（厚生年金の上限）' : ''} × ${Pc(RULE.kosei)} ÷ 2（会社と半分ずつ）× 12か月 = ${Y(C.own.p)}`]
+      : v.u60 ? ['役員報酬が0円なので厚生年金に入らず、国民年金 ' + Y(RULE.pens)] : ['役員報酬が0円なので厚生年金に入らず、60歳以上なので保険料なし'],
+    c: [`標準報酬月額 ${Y(M.own.pg)}${M.own.pg === PG[0] ? '（厚生年金の一番下の等級）' : ''} × ${Pc(RULE.kosei)} ÷ 2（会社と半分ずつ）× 12か月 = ${Y(M.own.p)}`, '厚生年金に入るので、国民年金は払わなくてよくなります'] }),
+  fam: ({ v, I, C, M }) => {
+    if (!v.hasSp) return { both: ['配偶者がいないので0円（子の分は「健康保険」の行に入っています）'] };
+    const a = [v.u60 ? `配偶者の国民年金 ${Y(RULE.pens)}` : '配偶者の国民年金：60歳以上なのでなし'];
+    if (I.famSal) a.push(`配偶者の給与 ${Y(I.famSal)} にかかる所得税 ${Y(I.s.it)}・住民税 ${Y(I.s.jt)}`, '専従者給与をもらう配偶者は、配偶者控除の対象になりません');
+    const b = [];
+    if (C.spS) b.push(`配偶者は給与が年130万円以上なので会社の社会保険に入る前提：健康保険 ${Y(C.spS.h)} ＋ 厚生年金 ${Y(C.spS.p)}（本人負担分）`);
+    else if (C.own) b.push('配偶者は扶養に入り、年金は第3号被保険者になるので保険料0円');
+    else if (C.pSp) b.push(`役員報酬が0円なので、配偶者は国民年金 ${Y(C.pSp)}`);
+    if (C.famSal) b.push(`配偶者の給与 ${Y(C.famSal)} にかかる所得税 ${Y(C.s.it)}・住民税 ${Y(C.s.jt)}`);
+    if (v.sp === 'staff' && C.o.sd[0]) b.push(`会社からの給与なので、あなたが配偶者特別控除（所得税 ${Y(C.o.sd[0])}）を受けられます`);
+    const c = [M.spOut ? (v.u60 ? `配偶者は給与が年130万円以上で扶養に入れないので、国民年金 ${Y(M.pSp)}` : '配偶者は扶養に入れないが、60歳以上なので国民年金はなし') : '配偶者は扶養に入り、年金は第3号被保険者になるので保険料0円'];
+    if (M.famSal) c.push(`配偶者の給与 ${Y(M.famSal)}（専従者給与のまま）にかかる所得税 ${Y(M.s.it)}・住民税 ${Y(M.s.jt)}`);
+    return { a, b, c };
+  },
+  co: ({ C, M }) => ({ a: NO_KOJIN, b: C.own ? [
+    `あなたの分：健康保険 ${Y(C.own.h)} ＋ 厚生年金 ${Y(C.own.p)} ＋ 子ども・子育て拠出金 ${Y(C.own.k)}（標準報酬月額 × ${Pc(RULE.kyoshutsu)} × 12か月）`,
+    C.spS ? `配偶者の分：健康保険 ${Y(C.spS.h)} ＋ 厚生年金 ${Y(C.spS.p)} ＋ 拠出金 ${Y(C.spS.k)}` : '',
+    `合計 ${Y(C.co)}。会社の経費になります`] : ['役員報酬が0円なので社会保険に入らず0円'],
+    c: [`健康保険 ${Y(M.own.h)} ＋ 厚生年金 ${Y(M.own.p)} ＋ 子ども・子育て拠出金 ${Y(M.own.k)} = ${Y(M.co)}`, '小さな会社の売上でまかなう前提。あなたが払う分と合わせて年 ' + Y(M.co + M.own.emp)] }),
+  ctax: ({ v, C, M }) => {
+    const c = C.c;
+    const b = [`会社の所得 = 利益 ${Y(C.profit)} − 役員報酬 ${Y(C.S)}${C.famSal ? ` − 家族の給与 ${Y(C.famSal)}` : ''} − 会社が払う社会保険 ${Y(C.co)} − 税理士費用 ${Y(v.tax)} = ${Y(C.T)}`];
+    if (C.T <= 0) b.push('所得が0以下なので、かかるのは法人住民税の均等割 ' + man0(v.kintou) + ' だけ');
+    else b.push(`事業税 ${Y(c.jig)}（400万円まで3.5%・800万円まで5.3%・それ以上7%）＋ 特別法人事業税 ${Y(c.tok)}（事業税の37%）。どちらも翌年の経費になります`,
+      `法人税 ${Y(c.hj)}（この2つを引いた ${Y(c.t2)} に、800万円まで15%・それ以上23.2%）`,
+      `地方法人税 ${Y(c.chiho)}（法人税の10.3%）＋ 法人住民税 ${Y(c.jumin)}（法人税の7%）＋ 均等割 ${man0(v.kintou)}`,
+      `合計 ${Y(c.total)}`);
+    return { a: NO_KOJIN, b,
+      c: [`会社の所得 = 売上 ${Y(M.Rm)} − 役員報酬 ${Y(M.S)} − 会社が払う社会保険 ${Y(M.co)} − 申告などの費用 ${Y(M.tax)} = ${Y(M.T)}`, '所得が0なので、かかるのは法人住民税の均等割 ' + man0(v.kintou) + ' だけ'] };
+  },
+  tax: () => ({ a: ['個人事業主のままなら増えません（今の申告費用は経費に入っている前提）'], b: ['入力した「法人化で増える税理士費用」。会社の経費になります'], c: ['入力した「小さな会社の申告などの費用」。会社の経費になります（個人事業の申告費用は今と同じ）'] }),
+  net: ({ I, C, M }) => ({
+    a: [`利益 ${Y(I.profit)} − 所得税 ${Y(I.it)} − 住民税 ${Y(I.jt)} − 個人事業税 ${Y(I.jigyo)} − 健康保険 ${Y(I.health)} − 年金 ${Y(I.pOwn)} − 家族の税金・年金 ${Y(I.famTax + I.famSha)} = ${Y(I.net)}`],
+    b: [`役員報酬 ${Y(C.S)}${C.famSal ? ` ＋ 家族の給与 ${Y(C.famSal)}` : ''} − 所得税 ${Y(C.it)} − 住民税 ${Y(C.jt)} − 健康保険 ${Y(C.health)} − 年金 ${Y(C.pOwn)} − 家族の税金・年金 ${Y(C.famTax + C.famSha)} = ${Y(C.net)}`],
+    c: [`利益 ${Y(M.profit)} − 会社に移す売上 ${Y(M.Rm)} ＋ 役員報酬 ${Y(M.S)} − 所得税 ${Y(M.it)} − 住民税 ${Y(M.jt)} − 個人事業税 ${Y(M.jigyo)} − 健康保険 ${Y(M.health)} − 年金 ${Y(M.pOwn)} − 家族の税金・年金 ${Y(M.famTax + M.famSha)} = ${Y(M.net)}`] }),
+  ret: ({ C, M }) => ({ a: ['個人事業主は、利益がそのまま自分のお金なので0円'], b: [`会社の所得 ${Y(C.T)} − 法人の税金 ${Y(C.ctax)} = ${Y(C.retained)}`, '会社の口座に残るお金。個人が受け取るときは、給与・配当・退職金として改めて税金がかかります'],
+    c: [`会社の所得 ${Y(M.T)} − 法人の税金 ${Y(M.ctax)} = ${Y(M.retained)}`, '均等割の分だけマイナスで、その分は個人のお金から出す前提'] }),
+  total: ({ I, C, M }) => {
+    const df = x => `個人のままとの差 ${Y(x.total - I.total)}（プラスなら、個人のままより得）`;
+    return { a: [`手取り ${Y(I.net)} がそのまま合計`],
+      b: [`手取り ${Y(C.net)} ＋ 会社に残る ${Y(C.retained)} = ${Y(C.total)}`, df(C)],
+      c: [`手取り ${Y(M.net)} ＋ 会社に残る ${Y(M.retained)} = ${Y(M.total)}`, df(M)] };
+  },
+};
+function whyHtml(k, ctx) {
+  const w = WHY[k](ctx);
+  const ol = L => `<ol>${lis(L)}</ol>`;
+  if (w.both) return `<div class="wg"><div>${ol(w.both)}</div></div>`;
+  return `<div class="wg">${[w.a, w.b, w.c].map((L, i) => `<div data-c="${i}"><b>${COLS[i]}</b>${L ? ol(L) : '<p>なし</p>'}</div>`).join('')}</div>`;
+}
+// 開いている説明とボタンの見た目を openW・openC に合わせる
+const isOpenC = b => openC !== null && b.dataset.k === openC.k && +b.dataset.i === openC.i;
+const allOpen = () => openW.size >= Object.keys(WHY).length;
+function paint() {
+  $('tb').querySelectorAll('tr.why').forEach(t => {
+    const one = openC !== null && t.dataset.w === openC.k;
+    t.hidden = !one && !openW.has(t.dataset.w);
+    t.querySelectorAll('[data-c]').forEach(d => { d.hidden = one && +d.dataset.c !== openC.i; });
+  });
+  $('tb').querySelectorAll('.lk').forEach(b => b.setAttribute('aria-expanded', openW.has(b.dataset.k)));
+  $('tb').querySelectorAll('.nu').forEach(b => b.setAttribute('aria-expanded', isOpenC(b)));
+  $('allw').textContent = allOpen() ? '計算のしかたをすべて閉じる' : '計算のしかたをすべて開く';
+}
+
+// ===== 画面の描画 =====
+function render() {
+  sync();
+  const v = read();
+  const I = indiv(v), M = micro(v), B = best(v);
+  const C = manual === null ? B.r : corp(v, Math.min(manual, B.max * 12));
+  renderSalary(v, C, B);
+  renderHero(v, I, C, M);
+  renderTable({ v, I, C, M });
+  renderCards(v, I, C, M);
+  draw(v);
+}
+
+// 役員報酬のスライダー
+function renderSalary(v, C, B) {
+  $('sal').max = B.max / STEP;
+  $('sal').value = Math.round(C.S / 12 / STEP);
+  $('sv').textContent = Y(C.S / 12);
+  const lack = v.need - C.net / 12;
+  $('sNote').textContent = (manual !== null ? `手で動かした額です（おすすめは月${Y(B.r.S / 12)}）`
+    : B.met ? `おすすめ額：生活に必要な手取り 月${man0(v.need)}を確保し、会社が税引き前で赤字にならない範囲で、合計が一番多くなる額`
+    : `会社が税引き前で赤字にならない範囲で、手取りが一番多くなる額です（合計が一番多くなる額ではありません。報酬を下げて会社に残すと合計は増えることがありますが、手取りは減ります）`)
+    + (lack >= 500 ? `。手取りは月${Y(C.net / 12)}で、希望の月${man0(v.need)}に月${Y(lack)}足りません` : '')
+    + (C.T >= 0 && C.retained < 0 ? `。会社は税引き前は黒字ですが、税金（均等割など）を払うと年${Y(-C.retained)}の赤字です` : C.T < 0 ? `。この額だと会社は年${Y(-C.retained)}の赤字です` : '') + '。';
+  $('reset').hidden = manual === null;
+}
+
+// 結論と棒グラフ
+function renderHero(v, I, C, M) {
+  const d = C.total - I.total, dm = M.total - I.total;
+  $('verdict').innerHTML = Math.abs(d) < 50000 ? 'ほぼ同じ<br><small style="font-size:.5em">（差は年5万円未満）</small>'
+    : `法人化すると<br>年 約${gain(d, d > 0)}`;
+  $('vsub').textContent = `個人事業主のまま：手取り ${Y0(I.net)} ／ 法人化：手取り ${Y0(C.net)} ＋ 会社に残る ${Y0(C.retained)}。` +
+    (d > 0 && C.retained > 0 && C.net < I.net ? ' 得の分は会社に残るお金なので、自由には使えません。' : '');
+  const top = [['個人事業主のまま', I.total], ['法人化', C.total], ['マイクロ法人', M.total]].sort((a, b) => b[1] - a[1])[0][0];
+  // 参考：会社に残るお金の将来の税金、建設国保に残れなかった場合
+  const notes = [];
+  if (C.retained >= 50000) {
+    const d2 = d - C.retained * RULE.exitR;
+    notes.push(`会社に残る${Y0(C.retained)}は、将来自分で受け取るときに税金がかかります。仮に${Pc(RULE.exitR)}引かれるとすると、個人のままとの差は年 約${gain(d2, d2 >= 0)}（率は受け取り方で変わるので参考）`);
+  }
+  if (!C.kyo) {
+    const k = { ...v, after: 'kyokai' }, K = manual === null ? best(k).r : corp(k, C.S), dk = K.total - I.total;
+    notes.push(`建設国保に残る手続きが認められず協会けんぽに入った場合は、個人のままとの差が年 約${gain(dk, dk >= 0)}になります`);
+  }
+  $('hn').innerHTML = lis(notes);
+  // マイクロ法人の得の中身
+  const shaDn = I.health + I.pOwn + I.famSha - (M.health + M.pOwn + M.famSha + M.co), rest = dm - shaDn;
+  const ud = (x, a, b) => `年${Y0(Math.abs(x))}${x >= 0 ? a : b}`;
+  $('mv').innerHTML = `<p>マイクロ法人だと、個人事業主のままより年 約${gain(dm, dm >= 0)}。3つのうち一番多いのは「${top}」です。</p>` +
+    `<p style="font-size:15px">中身は、社会保険料が${ud(shaDn, '減り', '増え')}（会社が払う分も含む）、税金と費用が${ud(-rest, '増える', '減る')}計算です。${shaDn > Math.abs(rest) ? 'おもに税金ではなく社会保険料の差です。' : ''}役員報酬の元になる${Y0(M.Rm)}は、個人の利益から会社に移した売上として引いてあり、二重には数えていません。</p>` +
+    `<div class="warn"><b>実態のない会社では、このやり方は成り立ちません。</b>本業と別の事業と売上があり、役員として日常的に経営の仕事をしていることが必要です。実態がないと判断されると会社の社会保険の資格を失い、国保と国民年金をさかのぼって払うことになるおそれがあります（2026年3月の厚生労働省の通知）。` +
+    (M.famSal && !M.spOut && M.famSal >= M.S / 2 ? `<br><b>配偶者が扶養に入れないかもしれません。</b>扶養は、配偶者の収入があなたの収入の半分未満なのが原則です。配偶者の給与${Y0(M.famSal)}は、小さな会社の役員報酬${Y0(M.S)}の半分以上あります。個人事業の所得もあなたの収入に数えるかは、年金事務所に要確認です。` : '') + '</div>';
+
+  $('bI').textContent = Y0(I.total); $('bC').textContent = Y0(C.total); $('bM').textContent = Y0(M.total);
+  const mx = Math.max(I.total, C.net + Math.max(0, C.retained), M.total, 1);
+  const bar = (id, x) => { $(id).style.width = (Math.max(0, x) / mx * 100) + '%'; };
+  bar('tI', I.total); bar('tC1', C.net); bar('tC2', C.retained); bar('tM', M.total);
+}
+
+// 内訳の表
+function renderTable(ctx) {
+  const { v, I, C, M } = ctx;
+  // [キー, 項目名, 個人のまま, 法人化, マイクロ法人, 補足, 行のクラス]（null は「−」）
+  const rows = [
+    ['profit', '利益（売上−経費）', I.profit, C.profit, M.profit, ''],
+    ['move', '会社に移す売上', null, null, -M.Rm, 'マイクロ法人の小さな会社へ', 'sub'],
+    ['sal', '役員報酬（あなた）', null, C.S, M.S, '', 'sub'],
+    ['it', '所得税（あなた）', -I.it, -C.it, -M.it, ''],
+    ['jt', '住民税（あなた）', -I.jt, -C.jt, -M.jt, ''],
+    ['jigyo', '個人事業税', -I.jigyo, 0, -M.jigyo, ''],
+    ['health', '健康保険（本人・家族）', -I.health, -C.health, -M.health, '会社の健康保険は本人負担分。家族は扶養に入れる'],
+    ['pen', '年金（あなた）', -I.pOwn, -C.pOwn, -M.pOwn, '会社に入ると厚生年金の本人負担分'],
+    ['fam', '家族の税金・年金', -(I.famTax + I.famSha), -(C.famTax + C.famSha), -(M.famTax + M.famSha), ''],
+    ['co', '会社が払う社会保険', null, -C.co, -M.co, ''],
+    ['ctax', '法人の税金', null, -C.ctax, -M.ctax, `赤字でも${man0(v.kintou)}`],
+    ['tax', '増える税理士・申告費用', null, -C.tax, -M.tax, ''],
+    ['net', '家族の手取り', I.net, C.net, M.net, '', 'sum'],
+    ['ret', '会社に残るお金（税引後）', null, C.retained, M.retained, ''],
+    ['total', '合計', I.total, C.total, M.total, '', 'sum'],
+  ];
+  const cell = (x, k, l, i) => x === null ? '<span class="na">−</span>'
+    : `<button type="button" class="nu" data-k="${k}" data-i="${i}" aria-label="${COLS[i]}の${l} ${Y(x)} 計算のしかた">${f1(x)}</button>`;
+  $('tb').innerHTML = rows.map(([k, l, a, b, c, note, cls]) =>
+    `<tr${cls ? ` class="${cls}"` : ''}><td><button type="button" class="lk" data-k="${k}">${l}</button>${note ? `<small>${note}</small>` : ''}</td>`
+    + `${[a, b, c].map((x, i) => `<td>${cell(x, k, l, i)}</td>`).join('')}</tr>`
+    + `<tr class="why" data-w="${k}"><td colspan="4">${whyHtml(k, ctx)}</td></tr>`).join('');
+  paint();
+}
+
+// 毎年の損得とは別に見ておくお金
+function renderCards(v, I, C, M) {
+  const card = (id, big, txt) => { $(id + 'Big').textContent = big; $(id + 'Txt').textContent = txt; };
+  // 消費税（簡易課税：みなし仕入率 70% なら納税は3割、60% なら4割）
+  const vat = v.rev * 0.1;
+  if (v.inv === 'yes' && v.rev <= 10000000) card('ct', '個人のままが有利なことも', 'インボイス登録で消費税を納めるようになった人は、2027年分と2028年分の納税を「売上の消費税の3割」にできる特例があります（2年前の売上が1,000万円以下などの条件つき）。個人だけの特例なので、会社にすると使えません。毎年の損得には入れていません。');
+  else if (v.inv === 'yes') card('ct', '差なし', 'インボイス登録をしている場合、元請に求められて会社でも登録すると、最初から消費税を納めるので差は出ません。');
+  else if (v.rev <= 10000000) card('ct', '差なし', '売上が1,000万円以下で登録もしていなければ、今も消費税を納めていないので差は出ません。');
+  else card('ct', `年 約${f0(vat * 0.3)}〜${Y0(vat * 0.4)}`, `${v.inv === 'unk' ? 'インボイス登録をしていない場合だけ：' : ''}資本金1,000万円未満の会社は最初の最大2年ほど消費税を納めなくてよい場合があり、そのあいだ浮く額の目安です（簡易課税：材料も自分持ちなら少ない方、手間請け中心なら多い方）。会社で登録すると消えます。毎年の損得には入れていません。`);
+  // 設立費
+  const est = RULE.setup[v.kind], d = C.total - I.total, dm = M.total - I.total;
+  const months = x => `約${Math.max(1, Math.ceil(est / x * 12))}か月で元が取れます。`;
+  card('est', `約${Y0(est)}`,
+    (d > 0 ? `法人化：毎年の得が今の額なら、${months(d)}` : '法人化：今の数字では毎年の得が出ないので、設立費は回収できません。') +
+    (dm > 0 ? `マイクロ法人も同じくらいかかり、${months(dm)}` : 'マイクロ法人も同じくらいかかりますが、今の数字では回収できません。') + `合同会社は約${Y0(RULE.setup.llc)}、株式会社は約${Y0(RULE.setup.kk)}が目安です。1回だけの費用なので、毎年の合計には入れていません。登記を司法書士に頼むとさらに数万円かかります。`);
+  // 年金
+  const up = pg => pg * 12 * RULE.nenkinR;
+  const micTxt = ` マイクロ法人（標準報酬 月${Y(M.own.pg)}）だと1年ごとに年約${Y(up(M.own.pg))}の増え方です。`;
+  if (C.pg) card('pen', `年 約${Y(up(C.pg))} 増`, `役員報酬 月${Y(C.S / 12)}で厚生年金に1年入るごとに、65歳からもらえる年金がこれだけ増えます（10年なら年約${Y0(up(C.pg) * 10)}）。払う保険料は内訳の「年金」と「会社が払う社会保険」に入っています。${micTxt}`);
+  else card('pen', '増えない', '役員報酬が0円だと厚生年金に入らず、国民年金のままです。' + micTxt);
+}
+
+// ===== 利益ごとの損得グラフ =====
+// 個人のままと比べた損得（法人化の役員報酬はおすすめ額）
+function gains(v) {
+  const base = indiv(v).total;
+  return { base, corp: best(v, 10000).r.total - base, micro: micro(v).total - base };
+}
+// ここから先はずっと得、になる利益。-Infinity：最初からずっと得、null：この範囲では得にならない
+function cross(P) {
+  let i = P.length - 1;
+  if (P[i][1] < 0) return null;
+  while (i >= 0 && P[i][1] >= 0) i--;
+  if (i < 0) return -Infinity;
+  const [a, b] = [P[i], P[i + 1]];
+  return a[0] + (b[0] - a[0]) * (-a[1]) / (b[1] - a[1]);
+}
+// 分かれ目を動かす条件（今の入力に関係するものだけ）
+function scenarios(v) {
+  const L = [['今の条件', {}]];
+  if (v.hi === 'kokuho') {
+    const k = indiv(v).health, cap = KOK.reduce((a, x) => a + (x.who !== 'kaigo' || v.kaigo ? x.cap : 0), 0);
+    if (k + 1e5 <= cap) L.push(['国保が年10万円高い', { kokS: kokFit(v, k + 1e5) }]);
+    if (k > 1e5) L.push(['国保が年10万円安い', { kokS: kokFit(v, k - 1e5) }]);
+  } else if (v.after === 'kyokai') {
+    L.push(['建設国保が月1万円高い', { kenm: v.kenm + 1e4 }]);
+    if (v.kenm > 1e4) L.push(['建設国保が月1万円安い', { kenm: v.kenm - 1e4 }]);
+  }
+  if (v.tax) L.push([`税理士費用が半分（年${man0(v.tax / 2)}）`, { tax: v.tax / 2 }]);
+  if (v.need) L.push([`手取りを月${man0(v.need / 2)}に抑えて会社に残す`, { need: v.need / 2 }]);
+  if (v.age === 'a') L.push(['40歳になる（介護保険料が付く）', { age: 'b' }]);
+  return L;
+}
+// グラフと感度表のもとになる計算。入力が同じなら前の結果を使う（役員報酬のスライダーでは計算し直さない）
+let memo = { key: null, res: null };
+function curve(v) {
+  const key = JSON.stringify(v);
+  if (memo.key === key) return memo.res;
+  const p0 = v.rev - v.exp;
+  const xmax = Math.max(20e6, Math.ceil(p0 * 1.3 / 5e6) * 5e6), xmin = 2e6, stp = (xmax - xmin) / 60;
+  const xs = Array.from({ length: 61 }, (_, i) => xmin + stp * i);
+  const at = (w, x) => prep({ ...w, rev: w.exp + x });
+  const pts = [], ptm = [];
+  xs.forEach(x => { const g = gains(at(v, x)); pts.push([x, g.corp]); ptm.push([x, g.micro]); });
+  const sens = scenarios(v).map(([name, ch], i) => {
+    const w = { ...v, ...ch };
+    return { name, x: cross(i ? xs.map(x => { const q = at(w, x); return [x, best(q, 10000).r.total - indiv(q).total]; }) : pts) };
+  });
+  memo = { key, res: { p0, xmax, xmin, pts, ptm, sens } };
+  return memo.res;
+}
+const svg = $('chart');
+let last = null, sel = null;  // sel：グラフをなぞって選んだ利益（null は今の入力の利益）
+let toX = null;               // 画面の横位置 → 利益
+function draw(v) {
+  if (v) { if (last && last.rev - last.exp !== v.rev - v.exp) sel = null; last = v; }
+  v = last; if (!v) return;
+  const W = svg.clientWidth || 600, H = 340, L = 58, R = 60, T = 50, Bm = 48;
+  const { p0, xmax, xmin, pts, ptm, sens } = curve(v);
+  const be = sens[0].x, bm = cross(ptm), num = x => x !== null && isFinite(x);
+  // 分かれ目の範囲。「ずっと得」はグラフの左端、「得にならない」は右端とみなす
+  const ends = sens.map(z => z.x === null ? xmax : Math.max(xmin, z.x));
+  const lo = Math.min(...ends), hi = Math.max(...ends), t10 = x => (Math.round(x / 1e5) * 10).toLocaleString('ja-JP'); // 10万円単位
+  const ys = pts.concat(ptm).map(p => p[1]);
+  let ymin = Math.min(0, ...ys), ymax = Math.max(0, ...ys);
+  const pad = (ymax - ymin) * 0.08 || 1e5; ymin -= pad; ymax += pad;
+  // 0 の線の上下に「得」「損」の文字が入る幅を残す
+  ymin = Math.min(ymin, -ymax * 0.2); ymax = Math.max(ymax, -ymin * 0.2);
+  const X = x => L + (x - xmin) / (xmax - xmin) * (W - L - R);
+  const V = y => T + (ymax - y) / (ymax - ymin) * (H - T - Bm);
+  toX = px => Math.min(xmax, Math.max(xmin, Math.round((xmin + (px - L) / (W - L - R) * (xmax - xmin)) / 1e5) * 1e5));
+  const txt = (x, y, t, o = '') => `<text x="${x}" y="${y}" font-size="13" fill="var(--mut)" ${o}>${t}</text>`;
+  const halo = 'stroke="var(--bg)" stroke-width="4" stroke-linejoin="round" paint-order="stroke"';
+  // 0 の線より上が得、下が損
+  let s = `<rect x="${L}" width="${W - L - R}" y="${T}" height="${V(0) - T}" fill="var(--green)" opacity=".13"/><rect x="${L}" width="${W - L - R}" y="${V(0)}" height="${H - Bm - V(0)}" fill="var(--red)" opacity=".13"/>`;
+  const yStep = [5e4, 1e5, 2e5, 5e5, 1e6, 2e6].find(k => (ymax - ymin) / k <= 6) || 5e6;
+  for (let y = Math.ceil(ymin / yStep) * yStep; y <= ymax; y += yStep) {
+    const n = Math.round(y / 1e4);
+    s += `<line x1="${L}" x2="${W - R}" y1="${V(y)}" y2="${V(y)}" stroke="var(--line)"/>` + txt(L - 6, V(y) + 4, n ? `${n > 0 ? '+' : '−'}${Math.abs(n)}万` : '±0', 'text-anchor="end"');
+  }
+  for (let x = 5e6; x <= xmax; x += 5e6) s += `<line x1="${X(x)}" x2="${X(x)}" y1="${H - Bm}" y2="${H - Bm + 5}" stroke="var(--mut)"/>` + txt(X(x), H - Bm + 19, `${f0(x)}万`, 'text-anchor="middle"');
+  s += txt(L + (W - L - R) / 2, H - 6, '1年の利益（売上−経費）', 'text-anchor="middle"') + txt(4, 14, '個人のままより、年いくら得か・損か');
+  s += `<line x1="${L}" x2="${W - R}" y1="${V(0)}" y2="${V(0)}" stroke="var(--blue)" stroke-width="3"/>`;
+  const line = (P, c) => `<path d="${P.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + V(p[1]).toFixed(1)).join('')}" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round"/>`;
+  s += line(ptm, 'var(--green)') + line(pts, 'var(--red)');
+  s += txt(L + 8, T + 18, '↑ 得', `font-weight="600" ${halo}`) + txt(L + 8, H - Bm - 8, '↓ 損', `font-weight="600" ${halo}`);
+  // 線の名前は右端に。近いときは 17px ずつ離す
+  const names = [['個人', 0], ['法人化', pts[pts.length - 1][1]], ['マイクロ', ptm[ptm.length - 1][1]]].map(([t, y]) => ({ t, y: V(y) + 5 })).sort((a, b) => a.y - b.y);
+  names.forEach((n, i) => { if (i) n.y = Math.max(n.y, names[i - 1].y + 17); });
+  const over = Math.max(0, names[2].y - (H - Bm));
+  names.forEach(n => { s += `<text x="${W - R + 6}" y="${n.y - over}" font-size="13" font-weight="600" fill="var(--ink)">${n.t}</text>`; });
+  // 今の利益（または選んだ利益）の縦線と点
+  const x = sel ?? p0, g = gains(sel === null ? v : prep({ ...v, rev: v.exp + sel }));
+  if (x >= xmin && x <= xmax) {
+    const px = X(x), t = `${sel === null ? '今のあなた' : '選んだ利益'} ${f0(x)}万`;
+    s += `<line x1="${px}" x2="${px}" y1="${T - 6}" y2="${H - Bm}" stroke="var(--ink)" stroke-width="1.5"/>`;
+    s += `<text x="${Math.min(W - 65, Math.max(65, px))}" y="${T - 12}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">${t}</text>`;
+    s += [[0, 'blue'], [g.micro, 'green'], [g.corp, 'red']].map(([y, c]) => `<circle cx="${px}" cy="${V(y)}" r="7" fill="var(--${c})" stroke="var(--bg)" stroke-width="2"/>`).join('');
+  }
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = s;
+  const row = (c, n, d) => `<tr><td><i style="background:var(--${c})"></i>${n}</td><td>${Y0(g.base + d)}</td><td>${c === 'blue' ? '基準' : Math.abs(d) < 5000 ? '同じ' : gain(d, d > 0)}</td></tr>`;
+  $('gCap').textContent = `利益が${Y0(x)}のとき${sel === null ? '（今のあなた）' : ''}`;
+  $('gBack').hidden = sel === null;
+  $('gRows').innerHTML = row('blue', '個人のまま', 0) + row('red', '法人化', g.corp) + row('green', 'マイクロ法人', g.micro);
+  $('gTitle').textContent = be === null ? '今の条件では、この範囲で法人化は得にならない'
+    : !num(be) ? '今の条件では、この範囲でずっと法人化が得'
+    : lo === xmin ? `法人が得になる分かれ目は、条件によって利益 ${t10(xmin)}万円以下〜約${t10(hi)}万円`
+    : hi === xmax ? `法人が得になる分かれ目は、利益 約${t10(lo)}万円から（条件によっては${t10(xmax)}万円まで届かない）`
+    : t10(lo) === t10(hi) ? `法人が得になる分かれ目は、利益 約${t10(be)}万円` : `法人が得になる分かれ目は、利益 約${t10(lo)}万〜${t10(hi)}万円`;
+  $('sens').innerHTML = sens.map(z => `<tr><td>${z.name}</td><td>${z.x === null ? `${f0(xmax)}万円まででは得にならない` : !num(z.x) ? `${f0(xmin)}万円からずっと得` : `約${t10(z.x)}万円から`}</td></tr>`).join('');
+  const mEnd = ptm[ptm.length - 1][1];
+  $('gM').textContent = 'マイクロ法人（緑の線）：' + (num(bm) ? `利益が約${t10(bm)}万円を超えると個人のままより得。` : bm !== null ? 'この範囲ではずっと個人のままより得。' : mEnd < 0 ? 'この範囲では個人のままより損。' : '') +
+    '国保・国民年金の上限に届くと得の額はほぼ横ばいになり、利益が大きいと法人化（赤い線）の方が得になります。';
+}
+new ResizeObserver(() => draw()).observe(svg);
+// グラフをタップ・なぞる・矢印キーで、その利益のときの金額を下の表に出す
+const pick = e => { if (toX) { sel = toX(e.clientX - svg.getBoundingClientRect().left); draw(); } };
+svg.addEventListener('pointerdown', pick);
+svg.addEventListener('pointermove', e => { if (e.buttons) pick(e); });
+svg.addEventListener('keydown', e => {
+  const k = { ArrowLeft: -5e5, ArrowRight: 5e5 }[e.key];
+  if (!k || !last) return;
+  e.preventDefault();
+  const { p0, xmin, xmax } = curve(last);
+  sel = Math.min(xmax, Math.max(xmin, (sel ?? p0) + k)); draw();
+});
+$('gBack').addEventListener('click', () => { sel = null; draw(); });
+
+// ===== 文章のリスト =====
+const GOOD = [
+  '元請から「社会保険に入っていないと現場に入れない」と言われている場合、会社にして厚生年金に入れば条件を満たせる',
+  '協会けんぽにすると、収入の少ない配偶者や子は保険料なしで扶養に入れる。配偶者は国民年金を払わなくてよくなる（第3号）',
+  '「法人としか取引しない」元請や、大きな現場の仕事を受けやすくなることがある',
+  '会社から自分に退職金を出せ、経費にできる。小規模企業共済は役員になっても続けられる',
+  '赤字を10年先まで繰り越せる（個人は3年）',
+];
+const TOIL = [
+  '毎月の給与計算・源泉徴収・社会保険の手続きが増える。決算と法人の申告は税理士に頼むのがふつう',
+  '建設国保に残るなら、会社にした日から14日以内に年金事務所へ「健康保険被保険者適用除外承認申請」を出す。遅れると理由書が必要で、認められなければ協会けんぽに入ることになる。会社をつくる前に組合に相談を',
+  '建設業許可を持っているなら、会社で取り直しか引き継ぎ（事業承継の認可）が必要',
+  '労災の特別加入は、一人親方の団体から「中小事業主」として労働保険事務組合経由に入り直しになる',
+  '会社のお金は自分のお金ではない。会社に残したお金を個人に移すと、配当や退職金としてまた税金がかかる',
+  '役員報酬は原則1年間同じ額（変えられるのは原則、事業年度の始まりから3か月以内。それ以外で変えると一部が経費にならない）。稼ぎが急に減っても下げにくい',
+  '赤字でも法人住民税の均等割（年7万円ほど）がかかる',
+];
+const MIC = [
+  '小さな会社には、本業（建設の仕事）と別の、実態のある事業が必要。同じ仕事を個人と会社に分けただけだと、社会保険の加入や経費が認められないおそれがある',
+  '役員の社会保険は「経営に参加する仕事を日常的にしているか」「報酬がその仕事の対価として続けて払われているか」で判断される。報酬より多い会費などを会社に払う形は、原則として認められない（2026年3月の通知、9月改正）',
+  '配偶者が扶養に入れるのは、年収130万円未満（60歳以上は180万円未満）で、同居ならあなたの収入の半分未満が原則。役員報酬 年72万円だけで見られると、配偶者の年収36万円以上で引っかかる。個人事業の所得も数えるかは年金事務所に要確認',
+  '社会保険料を下げる目的のやり方として問題視されることがあり、今後ルールが変わる可能性もある。使う前に社労士か税理士に相談を',
+  '建設国保はやめて協会けんぽに入ることになる。組合の共済や、一人親方の労災特別加入の窓口なども確認する',
+  '厚生年金は一番下の等級なので、将来の年金の増え方は小さい',
+  '個人の確定申告と会社の決算・申告の両方が毎年必要。会社は赤字でも均等割（年7万円ほど）がかかる',
+  '本業は個人のままなので、消費税・インボイス、元請との契約・建設業許可などは今と変わらない',
+];
+const NOTES = [
+  `制度は ${RULE.label}。所得税の基礎控除は最大${man0(kisoI(0))}、給与所得控除の最低額は${man0(RULE.kkMinI)}（令和8・9年分の特例込み）。住民税の基礎控除は${man0(kisoJ(0))}、給与所得控除の最低額は${man0(RULE.kkMinJ)}で、調整控除も計算`,
+  `会社の健康保険料は協会けんぽの都道府県別料率＋介護保険${Pc(RULE.kaigoK)}（40〜64歳）＋子ども・子育て支援金${Pc(RULE.kodomoK)}。厚生年金は${Pc(RULE.kosei)}を会社と本人で半分ずつ。会社は子ども・子育て拠出金${Pc(RULE.kyoshutsu)}も払う`,
+  '市区町村の国民健康保険は、全国の中ほどの料率で概算（所得割＋1人ごとの額＋1世帯ごとの額、上限あり）。小学校前の子の半額は入れ、低所得の軽減は入れていない。実際の額は市区町村で年10万円以上違うことがあるので、今の国保料を入力するのが確実。入力した場合は、ほかの利益の額でも同じ割合で高い（安い）として計算',
+  '建設国保は、入力した月額を法人化後も同じ額で払う前提。組合によっては法人の役員になると保険料が上がる',
+  `国民年金は月${(RULE.pens / 12).toLocaleString('ja-JP')}円。配偶者がいる場合は、あなたと同じ年齢の区分として計算`,
+  '家族の給与は、年130万円以上なら会社の社会保険に入り、未満なら扶養に入る前提',
+  `個人事業税は、業種の多くが当てはまる${Pc(RULE.jigyoR)}・事業主控除${man0(RULE.jigyoKojo)}で計算。翌年の経費になる分は、毎年同じ利益が続くとして反映（法人の事業税も同じ）`,
+  '法人の税金は、資本金1億円以下の中小法人の標準税率（法人税15%/23.2%、地方法人税、法人住民税、事業税と特別法人事業税）＋均等割（資本金等1,000万円以下・従業員50人以下で標準は7万円）',
+  '均等割は都道府県などの上乗せで少し違う。兵庫県だけ上乗せ込み（個人の住民税 5,800円、法人 7.2万円。法人の市の分は標準額の5万円として計算）、ほかは標準額（個人 5,000円、法人 7万円）',
+  '役員報酬は毎月同じ額、賞与なしの前提。会社に残るお金は、あとで個人が受け取るときにまた税金がかかる',
+  'マイクロ法人は、小さな会社の売上が役員報酬・会社が払う社会保険・申告費用をちょうどまかなう額（会社の所得0円）で、比べやすいようにその分を個人の利益から移す前提。健康保険は協会けんぽ、家族は扶養（配偶者の給与が年130万円以上なら配偶者は国保・国民年金）',
+];
+const FUT = [
+  '法人税の15%（所得800万円まで）は2027年3月までに始まる事業年度が期限。2年延ばす方針が2026年12月の税制改正大綱に入ったが、法律の成立はこれから',
+  '所得税の基礎控除の特例（最大104万円）と、給与所得控除の最低74万円は2027年分まで。2028年分から基礎控除の特例は小さくなる予定',
+  '2027年1月から、所得税に上乗せする復興特別所得税が2.1%から1.1%に下がり、防衛特別所得税1%ができる。合わせると今と同じ2.1%',
+  '厚生年金の計算に使う月額の上限は、今の65万円から2027年9月に68万円、2028年9月に71万円、2029年9月に75万円へ上がる。役員報酬が多い人は保険料と将来の年金が増える',
+  '40歳になると介護保険料が付く（協会けんぽなら1.62%を会社と半分ずつ。国保にも介護分が付く）',
+  'インボイスで消費税を納めるようになった人の2割特例は、2026年9月30日を含む課税期間まで。個人だけ、2027年分と2028年分は3割特例がある',
+];
+const SAVE = [
+  '小規模企業共済：月7万円まで全額が所得控除。個人事業主も、小さな会社の役員も対象',
+  'iDeCo：2026年12月から、個人事業主は月7.5万円まで（国民年金基金などと合わせて）、会社の厚生年金に入る人は月6.2万円まで（企業年金などと合わせて）',
+  '経営セーフティ共済：個人事業主も掛金を経費にできるので、法人だけの得ではない',
+  'これらを個人のままで多く使うほど個人の税金が下がるので、法人化が得になる分かれ目は上がりやすい',
+];
+const SRC = [
+  ['国税庁 基礎控除', 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1199.htm'],
+  ['国税庁 給与所得控除', 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1410.htm'],
+  ['国税庁 法人税の税率', 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/hojin/5759.htm'],
+  ['財務省 令和9年度税制改正の大綱の概要', 'https://www.mof.go.jp/tax_policy/tax_reform/outline/fy2027/09taikou_gaiyou.pdf'],
+  ['協会けんぽ 令和8年度の保険料率', 'https://www.kyoukaikenpo.or.jp/about/business/insurance_rate/rate_prefectures/r08/'],
+  ['日本年金機構 国民年金保険料', 'https://www.nenkin.go.jp/service/kokunen/hokenryo/hokenryo.html'],
+  ['日本年金機構 適用除外の申請など', 'https://www.nenkin.go.jp/service/kounen/tekiyo/hihokensha1/20150422.html'],
+  ['日本年金機構 扶養の条件', 'https://www.nenkin.go.jp/service/kounen/tekiyo/hihokensha1/20141202.html'],
+  ['厚生労働省 個人事業主が法人の役員になる場合の通知', 'https://www.mhlw.go.jp/content/12508000/001749242.pdf'],
+  ['厚生労働省 厚生年金の上限の引き上げ', 'https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/0000147284_00024.html'],
+  ['厚生労働省 iDeCoの改正', 'https://www.mhlw.go.jp/web_magazine/column/20261020.html'],
+];
+$('good').innerHTML = lis(GOOD);
+$('toil').innerHTML = lis(TOIL);
+$('mic').innerHTML = lis(MIC);
+$('notes').innerHTML = lis(NOTES);
+$('fut').innerHTML = lis(FUT);
+$('save').innerHTML = lis(SAVE);
+$('src').innerHTML = lis(SRC.map(([t, u]) => `<a href="${u}" style="color:inherit">${t}</a>`));
+
+// ===== 初期化とイベント =====
+$('pref').innerHTML = PREFS.map((p, i) => `<option value="${i}"${p.n === '東京都' ? ' selected' : ''}>${p.n}（${(p.r * 100).toFixed(2)}%）</option>`).join('');
+$('ver').textContent = '計算に使った制度：' + RULE.label + '。';
+$('form').addEventListener('input', () => render());
+$('form').addEventListener('change', () => render());
+$('form').addEventListener('submit', e => e.preventDefault());
+$('sal').addEventListener('input', () => { manual = +$('sal').value * STEP * 12; render(); });
+$('reset').addEventListener('click', () => { manual = null; render(); });
+$('tb').addEventListener('click', e => {
+  const b = e.target.closest('.nu, .lk');
+  if (!b) return;
+  const k = b.dataset.k;
+  if (b.classList.contains('nu')) {
+    openC = isOpenC(b) ? null : { k, i: +b.dataset.i };
+    if (openC) openW.delete(k);
+  } else {
+    if (openW.has(k)) openW.delete(k); else openW.add(k);
+    if (openC !== null && openC.k === k) openC = null;
+  }
+  paint();
+});
+$('allw').addEventListener('click', () => {
+  openC = null;
+  if (allOpen()) openW.clear(); else Object.keys(WHY).forEach(k => openW.add(k));
+  paint();
+});
+render();
+}
+</script>
+</body>
+</html>
